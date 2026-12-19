@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7A2A22">
+<title>Doce Sabor. Doces finos e personalizados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/prato-brigadeiro.webp">
+<style>
+/* =========================================================
+   DOCE SABOR, versão cinematográfica
+   Ideia central: um "palco" fixo (sticky) dentro de uma seção
+   bem alta. O scroll não move o palco, ele só decide qual
+   cena está no ar e quanto ela já andou (variável --p).
+   ========================================================= */
+:root{
+  --cream:#FFF4EA;
+  --cream-soft:rgba(255,244,234,.78);
+  --choco:#1D120F;
+  --choco-2:#2A1B17;
+  --rose:#F2607F;
+  --gold:#F4C26B;
+  --line:rgba(255,244,234,.14);
+  --bg:#7A2A22;          /* cor da cena no ar, trocada pelo JS */
+  --ease:cubic-bezier(.22,.9,.24,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--choco)}
+body{
+  font-family:'Sora',sans-serif;color:var(--cream);
+  background:var(--bg);
+  transition:background-color 1s var(--ease);
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.serif{font-family:'Playfair Display',serif}
+
+/* ---------- topo ---------- */
+.nav{
+  position:fixed;inset:0 0 auto 0;z-index:60;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px clamp(16px,4vw,44px);
+  pointer-events:none;
+}
+.nav > *{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{
+  width:clamp(52px,6vw,66px);height:auto;
+  filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));
+  animation:logofloat 5.5s ease-in-out infinite;
+}
+@keyframes logofloat{0%,100%{transform:translateY(3px) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+.brand b{font-family:'Playfair Display',serif;font-style:italic;font-size:1.2rem;letter-spacing:.01em}
+.nav-cta{
+  background:var(--cream);color:var(--choco);
+  padding:11px 20px;border-radius:999px;font-weight:600;font-size:.82rem;
+  box-shadow:0 10px 26px -10px rgba(0,0,0,.5);
+  transition:transform .2s;
+}
+.nav-cta:hover{transform:translateY(-2px)}
+
+/* =========================================================
+   O FILME
+   .film tem altura de várias telas; .stage fica grudado.
+   ========================================================= */
+.film{position:relative;height:calc(var(--scenes,6) * 100svh)}
+.stage{
+  position:sticky;top:0;height:100svh;overflow:hidden;
+  isolation:isolate;
+}
+/* luz de estúdio por cima da cor de fundo */
+.stage::before{
+  content:'';position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(60% 55% at 58% 58%, rgba(255,255,255,.16), transparent 70%),
+    radial-gradient(120% 90% at 50% 120%, rgba(0,0,0,.55), transparent 60%),
+    linear-gradient(180deg, rgba(0,0,0,.18), transparent 30%, transparent 65%, rgba(0,0,0,.45));
+}
+/* granulado de filme, bem sutil */
+.stage::after{
+  content:'';position:absolute;inset:-50%;z-index:5;pointer-events:none;opacity:.07;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1s steps(4) infinite;
+}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(0,0)}}
+
+.scene{position:absolute;inset:0;z-index:1;pointer-events:none;--hs:min(52vh,46vw)}
+.scene.on{pointer-events:auto}
+
+/* ---------- CAMADA 1: a palavra gigante (fica ATRÁS do doce) ---------- */
+.word{
+  position:absolute;left:50%;top:var(--word-top,15%);
+  transform:translateX(-50%);
+  font-family:'Anton',sans-serif;line-height:.86;
+  font-size:clamp(7rem, min(31vw, 46vh), 30rem);
+  letter-spacing:-.01em;white-space:nowrap;z-index:1;
+}
+.word .par{display:block;transform:translateX(calc(var(--p) * -9vw))}
+.word .ch{
+  display:inline-block;
+  background:linear-gradient(180deg, var(--cream) 30%, rgba(255,244,234,.55) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  transform:translateY(105%) rotate(6deg);opacity:0;
+  transition:transform 1s var(--ease), opacity .6s;
+  transition-delay:calc(var(--i) * 55ms);
+}
+.scene.on .word .ch{transform:none;opacity:1}
+.scene.past .word .ch{transform:translateY(-90%) rotate(-4deg);opacity:0;transition-delay:calc(var(--i) * 30ms)}
+
+/* ---------- CAMADA 2: o doce recortado / o prato (POR CIMA da palavra) ---------- */
+.hero-item{
+  position:absolute;left:var(--hx,57%);top:var(--hy,58%);z-index:3;
+  width:var(--hs);aspect-ratio:1;
+  translate:-50% -50%;
+  transform:translateY(70vh) rotate(70deg) scale(.7);opacity:0;
+  transition:transform 1.25s var(--ease), opacity .7s;
+}
+.scene.on .hero-item{transform:none;opacity:1}
+.scene.past .hero-item{transform:translateY(-70vh) rotate(-55deg) scale(.75);opacity:0}
+.hero-item .par{
+  width:100%;height:100%;
+  transform:translate(calc(var(--mx) * 10px), calc(var(--p) * -10vh + var(--my) * 8px)) rotate(calc(var(--p) * 18deg));
+}
+/* prato de porcelana feito só com CSS em volta da foto real */
+.plate{
+  width:100%;height:100%;border-radius:50%;position:relative;
+  background:var(--img) center/cover;
+  box-shadow:
+    0 0 0 calc(var(--hs) * .045) #FBF6F2,
+    0 0 0 calc(var(--hs) * .05) rgba(0,0,0,.08),
+    inset 0 0 40px rgba(0,0,0,.45),
+    0 60px 90px -30px rgba(0,0,0,.7);
+  animation:spin 60s linear infinite;
+}
+.plate::after{
+  content:'';position:absolute;inset:-5%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(70% 45% at 30% 18%, rgba(255,255,255,.35), transparent 60%);
+}
+@keyframes spin{to{rotate:360deg}}
+.cutout{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 45px 40px rgba(0,0,0,.45))}
+
+/* ---------- CAMADA 3: os docinhos flutuando (os "ingredientes") ---------- */
+.f{
+  position:absolute;left:var(--x);top:var(--y);width:var(--s);z-index:var(--z,4);
+  transform:translate(var(--ox,0), var(--oy,40vh)) scale(.3) rotate(-90deg);opacity:0;
+  transition:transform 1.2s var(--ease), opacity .7s;
+  transition-delay:calc(.15s + var(--i,0) * 70ms);
+}
+.scene.on .f{transform:none;opacity:1}
+.scene.past .f{transform:translate(calc(var(--ox,0) * -1), -50vh) scale(.4) rotate(60deg);opacity:0;transition-delay:0s}
+.f .par{transform:translate(calc(var(--mx) * var(--d) * 26px), calc(var(--p) * var(--d) * -28vh + var(--my) * var(--d) * 18px))}
+.f img{
+  width:100%;filter:drop-shadow(0 18px 16px rgba(0,0,0,.4)) blur(var(--blur,0px));
+  animation:bob var(--t,6s) ease-in-out infinite;animation-delay:var(--dl,0s);
+  rotate:var(--r,0deg);
+}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-16px) rotate(8deg)}}
+/* granulado colorido gerado pelo JS */
+.sprinkle{
+  position:absolute;width:calc(var(--s) * .26);height:var(--s);border-radius:999px;background:var(--c);
+  box-shadow:inset -2px -3px 0 rgba(0,0,0,.18), inset 2px 2px 0 rgba(255,255,255,.35);
+  animation:bob var(--t,6s) ease-in-out infinite;rotate:var(--r);
+}
+
+/* ---------- texto de cada cena ---------- */
+.copy{
+  position:absolute;z-index:6;left:clamp(20px,6vw,90px);bottom:clamp(28px,9vh,96px);
+  width:min(400px, calc(100% - 40px));
+}
+.copy > *{opacity:0;transform:translateY(26px);transition:opacity .7s, transform .9s var(--ease)}
+.scene.on .copy > *{opacity:1;transform:none}
+.scene.on .copy > *:nth-child(2){transition-delay:.12s}
+.scene.on .copy > *:nth-child(3){transition-delay:.22s}
+.scene.on .copy > *:nth-child(4){transition-delay:.32s}
+.scene.on .copy > *:nth-child(5){transition-delay:.42s}
+.kicker{font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;font-weight:600;color:var(--cream-soft);margin-bottom:14px}
+.kicker span{color:var(--gold)}
+.copy h1,.copy h2{
+  font-family:'Playfair Display',serif;font-weight:700;text-transform:uppercase;
+  font-size:clamp(1.55rem,3vw,2.35rem);line-height:1.02;letter-spacing:.005em;
+}
+.copy h1 em,.copy h2 em{font-style:italic;text-transform:none;color:var(--gold)}
+.copy p{margin-top:14px;font-size:.92rem;line-height:1.65;color:var(--cream-soft)}
+.price{margin-top:16px;display:inline-flex;gap:10px;align-items:baseline;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cream-soft)}
+.price b{font-family:'Playfair Display',serif;font-size:1.35rem;letter-spacing:0;text-transform:none;color:var(--cream)}
+.ctas{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px}
+.btn{
+  display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:999px;
+  font-weight:600;font-size:.86rem;transition:transform .2s, background .2s;
+}
+.btn:hover{transform:translateY(-2px)}
+.btn-solid{background:var(--cream);color:var(--choco);box-shadow:0 14px 30px -14px rgba(0,0,0,.6)}
+.btn-line{border:1.5px solid rgba(255,244,234,.55);color:var(--cream)}
+.btn-line:hover{background:rgba(255,244,234,.1)}
+
+/* palavra que gira no título */
+.rot{display:inline-grid;vertical-align:bottom}
+.rot span{grid-area:1/1;opacity:0;transform:translateY(60%);transition:opacity .45s, transform .45s;white-space:nowrap}
+.rot span.on{opacity:1;transform:none}
+
+/* ---------- contador e pontos ---------- */
+.hud{
+  position:absolute;z-index:7;right:clamp(16px,3vw,40px);top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:flex-end;gap:12px;
+}
+.hud .count{font-family:'Anton',sans-serif;font-size:.95rem;letter-spacing:.12em;margin-bottom:6px}
+.hud .count i{font-style:normal;color:var(--cream-soft)}
+.dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--cream);background:transparent;cursor:pointer;transition:all .3s;padding:0}
+.dot.on{background:var(--cream);height:28px;border-radius:999px}
+.hint{
+  position:absolute;z-index:7;left:50%;bottom:18px;transform:translateX(-50%);
+  font-size:.62rem;letter-spacing:.34em;text-transform:uppercase;color:var(--cream-soft);
+  display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .5s;
+}
+.hint::after{content:'';width:1px;height:34px;background:linear-gradient(var(--cream),transparent);animation:drip 1.8s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.stage[data-scene]:not([data-scene="0"]) .hint{opacity:0}
+
+/* ---------- cena final: a mesa posta ---------- */
+.finale .title{
+  position:absolute;z-index:6;left:50%;top:50%;translate:-50% -50%;text-align:center;width:min(92vw,880px);
+}
+.finale .title > *{opacity:0;transform:translateY(30px) scale(.96);transition:opacity .8s, transform 1s var(--ease)}
+.finale.on .title > *{opacity:1;transform:none}
+.finale.on .title > *:nth-child(2){transition-delay:.15s}
+.finale.on .title > *:nth-child(3){transition-delay:.3s}
+.finale h2{font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(2.6rem,8vw,6.4rem);line-height:.95;letter-spacing:.005em}
+.finale h2 em{font-family:'Playfair Display',serif;font-style:italic;text-transform:none;color:var(--gold);font-size:.82em}
+.finale p{margin:18px auto 26px;max-width:460px;color:var(--cream-soft);line-height:1.65}
+.finale .ctas{justify-content:center}
+.mini-plate{
+  position:absolute;width:var(--s);aspect-ratio:1;border-radius:50%;
+  background:var(--img) center/cover;
+  box-shadow:0 0 0 calc(var(--s) * .05) #FBF6F2, inset 0 0 24px rgba(0,0,0,.4), 0 30px 50px -20px rgba(0,0,0,.7);
+}
+
+/* =========================================================
+   DEPOIS DO FILME: seções normais em chocolate
+   ========================================================= */
+.after{background:var(--choco);position:relative;z-index:2}
+.sec{padding:clamp(70px,11vw,120px) clamp(20px,5vw,40px)}
+.wrap{max-width:1080px;margin:0 auto}
+.eyebrow{font-size:.7rem;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:14px}
+.h2{font-family:'Playfair Display',serif;font-size:clamp(2rem,4.6vw,3.3rem);line-height:1.04;font-weight:700}
+.h2 em{font-style:italic;color:var(--rose)}
+.lead{margin-top:14px;color:var(--cream-soft);line-height:1.7;max-width:560px}
+.center{text-align:center}.center .lead{margin-left:auto;margin-right:auto}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .9s, transform 1s var(--ease)}
+.reveal.vis{opacity:1;transform:none}
+
+/* cardápio em acordeão, começa fechado */
+.menu-list{max-width:760px;margin:48px auto 0;display:flex;flex-direction:column;gap:12px}
+.cat{border:1px solid var(--line);border-radius:20px;background:var(--choco-2);overflow:hidden;transition:border-color .3s}
+.cat.open{border-color:rgba(244,194,107,.55)}
+.cat-head{
+  width:100%;display:flex;align-items:center;gap:16px;padding:20px 22px;
+  background:none;border:0;cursor:pointer;text-align:left;color:var(--cream);
+  font-family:'Playfair Display',serif;font-size:1.18rem;
+}
+.cat-head .emoji{font-size:1.4rem}
+.cat-head .titles{flex:1}
+.cat-head .tag{display:block;font-family:'Sora',sans-serif;font-size:.66rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:4px}
+.chev{width:34px;height:34px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,244,234,.08);transition:transform .3s, background .3s}
+.cat.open .chev{transform:rotate(45deg);background:var(--rose)}
+.cat-body{max-height:0;overflow:hidden;transition:max-height .4s var(--ease)}
+.cat-body-inner{padding:0 22px 22px}
+.row{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+.row:last-of-type{border-bottom:0}
+.row .n{color:var(--cream-soft)}
+.row .p{font-weight:700;color:var(--gold);white-space:nowrap}
+.note{margin-top:14px;padding:13px 15px;border-radius:12px;background:rgba(255,244,234,.06);font-size:.8rem;line-height:1.6;color:var(--cream-soft)}
+.note b{color:var(--cream)}
+
+/* personalizados: faixa que desliza */
+.perso-track{
+  display:flex;gap:18px;overflow-x:auto;padding:46px clamp(20px,5vw,40px) 12px;
+  scroll-snap-type:x mandatory;scrollbar-width:none;
+}
+.perso-track::-webkit-scrollbar{display:none}
+.perso-card{flex:0 0 auto;width:250px;scroll-snap-align:center;border-radius:22px;overflow:hidden;background:var(--choco-2);border:1px solid var(--line);transition:transform .3s}
+.perso-card:hover{transform:translateY(-6px) rotate(-.6deg)}
+.perso-card img{width:100%;aspect-ratio:4/5;object-fit:cover}
+.perso-card figcaption{padding:12px 14px;font-size:.82rem;font-weight:600}
+@media(min-width:1100px){.perso-track{max-width:1180px;margin:0 auto}}
+
+/* viviane */
+.viv{display:grid;grid-template-columns:.85fr 1.15fr;gap:56px;align-items:center}
+.viv-portrait{aspect-ratio:1/1.15;border-radius:220px 220px 26px 26px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+.viv-portrait img{width:100%;height:100%;object-fit:cover}
+.viv blockquote{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(1.35rem,2.8vw,1.95rem);line-height:1.35}
+.viv blockquote::before{content:'“';color:var(--rose);font-size:1.4em}
+.viv .who{margin-top:20px;color:var(--gold);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.76rem}
+.viv .ig{margin-top:8px;color:var(--cream-soft);font-size:.9rem}
+.viv .ig a{color:var(--rose);font-weight:600}
+
+/* como funciona */
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.rule{background:var(--choco-2);border:1px solid var(--line);border-radius:20px;padding:26px}
+.rule .ic{font-size:1.6rem;display:block;margin-bottom:12px}
+.rule h4{font-size:.95rem;margin-bottom:8px;color:var(--gold)}
+.rule p{font-size:.86rem;line-height:1.65;color:var(--cream-soft)}
+
+.final{
+  position:relative;overflow:hidden;text-align:center;
+  padding:clamp(90px,14vw,150px) 24px;background:#7A2A22;
+}
+.final::before{content:'DOCE';position:absolute;left:50%;top:50%;translate:-50% -50%;font-family:'Anton',sans-serif;font-size:min(42vw,34rem);line-height:1;color:rgba(255,244,234,.07);pointer-events:none;white-space:nowrap}
+.final > div{position:relative}
+.final .h2{max-width:780px;margin:0 auto 18px}
+.final .h2 em{color:var(--gold)}
+.final p{color:var(--cream-soft);max-width:460px;margin:0 auto 34px;line-height:1.7}
+.final .btn{font-size:1rem;padding:18px 36px}
+footer{padding:30px 24px;text-align:center;font-size:.78rem;color:var(--cream-soft);background:var(--choco);border-top:1px solid var(--line)}
+
+/* =========================================================
+   CELULAR: palavra no alto, doce no meio, texto embaixo
+   ========================================================= */
+@media (max-width:760px){
+  .scene{--word-top:17%;--hx:50%;--hy:44%;--hs:min(72vw,38vh)}
+  .word{font-size:clamp(5rem,34vw,12rem)}
+  .copy{left:20px;right:20px;width:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
+  .copy p{font-size:.86rem;margin-top:10px}
+  .copy .price{margin-top:10px}
+  .copy .ctas{margin-top:16px}
+  .btn{padding:13px 20px;font-size:.82rem}
+  .scene .copy::before{
+    content:'';position:absolute;inset:-60px -20px -40px;z-index:-1;
+    background:linear-gradient(180deg,transparent,rgba(0,0,0,.45) 55%);
+  }
+  .hud{top:auto;bottom:auto;top:96px;transform:none;flex-direction:row;align-items:center;right:16px}
+  .hud .count{margin:0 6px 0 0}
+  .dot.on{height:10px;width:24px}
+  .hint{display:none}
+  .brand b{display:none}
+  .viv{grid-template-columns:1fr;gap:34px}
+  .rules{grid-template-columns:1fr}
+  .f.hide-sm{display:none}
+}
+@media (max-width:760px) and (max-height:700px){
+  .copy p{display:none}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="#topo" aria-label="Doce Sabor, início">
+    <img src="img/logo.webp" alt="Doce Sabor, doces finos e personalizados">
+    <b>Doce Sabor</b>
+  </a>
+  <a class="nav-cta" href="https://wa.me/5511998452626?text=Oi%2C%20Viviane!%20Quero%20reservar%20doces%20com%20a%20Doce%20Sabor." target="_blank" rel="noopener">Reservar minha data</a>
+</header>
+
+<!-- =====================================================
+     O FILME: cada .scene é uma cena. data-bg = cor de fundo.
+     ===================================================== -->
+<section class="film" id="topo" style="--scenes:6">
+  <div class="stage" id="stage">
+
+    <!-- CENA 1: BRIGADEIRO -->
+    <article class="scene" data-bg="#7A2A22" data-name="Brigadeiros">
+      <div class="word" aria-hidden="true"><span class="par">CACAU</span></div>
+      <div class="hero-item"><div class="par"><div class="plate" style="--img:url(img/prato-brigadeiro.webp)" role="img" aria-label="Prato com brigadeiros de chocolate em forminhas amarelas e azuis"></div></div></div>
+      <div class="f" style="--x:14%;--y:24%;--s:clamp(54px,7vw,96px);--d:1.4;--i:0;--ox:-30vw;--r:-12deg"><div class="par"><img src="img/brig-a.webp" alt=""></div></div>
+      <div class="f" style="--x:80%;--y:20%;--s:clamp(46px,5vw,74px);--d:2;--i:1;--ox:30vw;--r:20deg;--t:7s"><div class="par"><img src="img/brig-b.webp" alt=""></div></div>
+      <div class="f" style="--x:83%;--y:68%;--s:clamp(60px,8vw,112px);--d:2.4;--i:2;--ox:30vw;--z:5;--t:5s"><div class="par"><img src="img/brig-a.webp" alt=""></div></div>
+      <div class="f hide-sm" style="--x:36%;--y:30%;--s:clamp(30px,3vw,44px);--d:.6;--i:3;--blur:1.5px;--r:40deg;--z:2"><div class="par"><img src="img/brig-b.webp" alt=""></div></div>
+      <div class="f" style="--x:62%;--y:83%;--s:clamp(40px,4vw,62px);--d:3;--i:4;--z:5;--r:-30deg;--t:6.5s;--dl:-2s"><div class="par"><img src="img/rosa-a.webp" alt=""></div></div>
+      <div class="copy">
+        <div class="kicker"><span>01</span> · Doces finos e personalizados</div>
+        <h1>Encomende hoje os doces do seu <em class="rot" id="rot"><span class="on">aniversário.</span><span>casamento.</span><span>chá de bebê.</span><span>batizado.</span><span>evento.</span></em></h1>
+        <p>Brigadeiro de cacau 100%, feito à mão. Escolha os sabores e me diga a data: a agenda do mês fecha rápido.</p>
+        <div class="price">Cento a partir de <b>R$ 95</b></div>
+        <div class="ctas">
+          <a class="btn btn-solid" href="https://wa.me/5511998452626?text=Oi%2C%20Viviane!%20Quero%20reservar%20doces%20com%20a%20Doce%20Sabor." target="_blank" rel="noopener">Reservar minha data</a>
+          <a class="btn btn-line" href="#cardapio">Ver cardápio</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- CENA 2: CUPCAKE -->
+    <article class="scene" data-bg="#C9456A" data-name="Cupcakes">
+      <div class="word" aria-hidden="true"><span class="par">NUVEM</span></div>
+      <div class="hero-item" style="--hs:min(60vh,48vw)"><div class="par"><img class="cutout" src="img/cupcake.webp" alt="Cupcake recheado com chantilly da Doce Sabor"></div></div>
+      <div class="f" style="--x:18%;--y:22%;--s:clamp(50px,6vw,88px);--d:1.6;--i:0;--ox:-30vw;--r:-18deg"><div class="par"><img src="img/rosa-a.webp" alt=""></div></div>
+      <div class="f" style="--x:78%;--y:26%;--s:clamp(42px,5vw,70px);--d:2.2;--i:1;--ox:30vw;--r:24deg;--t:7s"><div class="par"><img src="img/rosa-b.webp" alt=""></div></div>
+      <div class="f" style="--x:80%;--y:70%;--s:clamp(58px,7vw,100px);--d:2.6;--i:2;--ox:30vw;--z:5;--t:5.5s"><div class="par"><img src="img/flor-a.webp" alt=""></div></div>
+      <div class="f hide-sm" style="--x:32%;--y:72%;--s:clamp(34px,3.2vw,48px);--d:.7;--i:3;--blur:1.5px;--z:2"><div class="par"><img src="img/rosa-a.webp" alt=""></div></div>
+      <div class="copy">
+        <div class="kicker"><span>02</span> · Cupcakes</div>
+        <h2>Leve como <em>nuvem,</em> recheado de doce de leite.</h2>
+        <p>Massa fofinha, recheio de doce de leite e chantilly por cima. Mini ou normal, simples ou decorado no tema da festa.</p>
+        <div class="price">Unidade a partir de <b>R$ 5</b></div>
+      </div>
+    </article>
+
+    <!-- CENA 3: PÃO DE MEL -->
+    <article class="scene" data-bg="#B8672A" data-name="Pão de mel">
+      <div class="word" aria-hidden="true"><span class="par">MEL</span></div>
+      <div class="hero-item"><div class="par"><div class="plate" style="--img:url(img/prato-paodemel.webp)" role="img" aria-label="Prato com pães de mel cobertos de chocolate, embalados com laço branco"></div></div></div>
+      <div class="f" style="--x:16%;--y:26%;--s:clamp(48px,6vw,84px);--d:1.5;--i:0;--ox:-30vw;--r:-10deg"><div class="par"><img src="img/brig-a.webp" alt=""></div></div>
+      <div class="f" style="--x:81%;--y:64%;--s:clamp(46px,5vw,76px);--d:2.4;--i:1;--ox:30vw;--z:5;--r:30deg"><div class="par"><img src="img/rosa-a.webp" alt=""></div></div>
+      <div class="copy">
+        <div class="kicker"><span>03</span> · Pão de mel</div>
+        <h2>Chega embrulhado com <em>laço.</em></h2>
+        <p>Massa de mel coberta de chocolate, pronta para virar lembrancinha. Do mini simples ao redondo com número em 3D.</p>
+        <div class="price">A partir de <b>R$ 5</b></div>
+      </div>
+    </article>
+
+    <!-- CENA 4: FLORES -->
+    <article class="scene" data-bg="#7655AE" data-name="Docinhos com flores">
+      <div class="word" aria-hidden="true"><span class="par">FLOR</span></div>
+      <div class="hero-item"><div class="par"><div class="plate" style="--img:url(img/prato-flores.webp)" role="img" aria-label="Docinhos com flores e rosas de açúcar em forminhas lilás"></div></div></div>
+      <div class="f" style="--x:14%;--y:22%;--s:clamp(60px,7.5vw,108px);--d:1.5;--i:0;--ox:-30vw;--r:-14deg"><div class="par"><img src="img/flor-a.webp" alt=""></div></div>
+      <div class="f" style="--x:79%;--y:18%;--s:clamp(46px,5vw,74px);--d:2.2;--i:1;--ox:30vw;--r:18deg;--t:7s"><div class="par"><img src="img/rosa-a.webp" alt=""></div></div>
+      <div class="f" style="--x:82%;--y:66%;--s:clamp(62px,8vw,116px);--d:2.8;--i:2;--ox:30vw;--z:5;--t:5s"><div class="par"><img src="img/flor-c.webp" alt=""></div></div>
+      <div class="f hide-sm" style="--x:38%;--y:28%;--s:clamp(30px,3vw,46px);--d:.6;--i:3;--blur:1.5px;--z:2;--r:50deg"><div class="par"><img src="img/flor-a.webp" alt=""></div></div>
+      <div class="f" style="--x:60%;--y:84%;--s:clamp(36px,4vw,58px);--d:3.2;--i:4;--z:5;--r:-20deg;--dl:-3s"><div class="par"><img src="img/rosa-b.webp" alt=""></div></div>
+      <div class="copy">
+        <div class="kicker"><span>04</span> · Brigadeiros gourmet</div>
+        <h2>Docinhos que <em>florescem</em> na mesa.</h2>
+        <p>Flores e rosas de açúcar modeladas à mão, nas cores da sua decoração. Ninho com uva, ninho com nutella, casadinho e mais.</p>
+        <div class="price">Cento gourmet a partir de <b>R$ 155</b></div>
+      </div>
+    </article>
+
+    <!-- CENA 5: PERSONALIZADOS -->
+    <article class="scene" data-bg="#2C7F73" data-name="Personalizados">
+      <div class="word" aria-hidden="true"><span class="par">TEMA</span></div>
+      <div class="hero-item"><div class="par"><div class="plate" style="--img:url(img/prato-pirulitos.webp)" role="img" aria-label="Pirulitos de chocolate personalizados com nome, borboletas e laço rosê"></div></div></div>
+      <div class="f" style="--x:15%;--y:24%;--s:clamp(50px,6vw,88px);--d:1.6;--i:0;--ox:-30vw;--r:-16deg"><div class="par"><img src="img/flor-a.webp" alt=""></div></div>
+      <div class="f" style="--x:80%;--y:22%;--s:clamp(44px,5vw,72px);--d:2.2;--i:1;--ox:30vw;--r:22deg;--t:7s"><div class="par"><img src="img/brig-b.webp" alt=""></div></div>
+      <div class="f" style="--x:82%;--y:68%;--s:clamp(50px,6vw,90px);--d:2.6;--i:2;--ox:30vw;--z:5;--t:5.5s"><div class="par"><img src="img/rosa-a.webp" alt=""></div></div>
+      <div class="copy">
+        <div class="kicker"><span>05</span> · Personalizados</div>
+        <h2>O tema da festa <em>vira doce.</em></h2>
+        <p>Personagens, nomes e cores modelados à mão. Itens personalizados pedem confirmação com no mínimo 30 dias de antecedência.</p>
+        <div class="ctas"><a class="btn btn-solid" href="https://wa.me/5511998452626?text=Oi%2C%20Viviane!%20Quero%20doces%20personalizados%20para%20minha%20festa." target="_blank" rel="noopener">Quero no tema da minha festa</a></div>
+      </div>
+    </article>
+
+    <!-- CENA 6: A MESA POSTA (todos os doces juntos) -->
+    <article class="scene finale" data-bg="#241512" data-name="A mesa">
+      <div class="f" style="--x:3%;--y:12%;--s:clamp(110px,15vw,210px);--d:1;--i:0;--ox:-40vw;--oy:0"><div class="par"><div class="mini-plate" style="--img:url(img/prato-brigadeiro.webp);--s:clamp(110px,15vw,210px)"></div></div></div>
+      <div class="f" style="--x:78%;--y:8%;--s:clamp(100px,13vw,190px);--d:1.4;--i:1;--ox:40vw;--oy:0"><div class="par"><div class="mini-plate" style="--img:url(img/prato-flores.webp);--s:clamp(100px,13vw,190px)"></div></div></div>
+      <div class="f" style="--x:-2%;--y:68%;--s:clamp(110px,14vw,200px);--d:1.8;--i:2;--ox:-40vw;--oy:20vh"><div class="par"><div class="mini-plate" style="--img:url(img/prato-paodemel.webp);--s:clamp(110px,14vw,200px)"></div></div></div>
+      <div class="f" style="--x:80%;--y:66%;--s:clamp(110px,14vw,200px);--d:1.2;--i:3;--ox:40vw;--oy:20vh"><div class="par"><div class="mini-plate" style="--img:url(img/prato-pirulitos.webp);--s:clamp(110px,14vw,200px)"></div></div></div>
+      <div class="f hide-sm" style="--x:44%;--y:4%;--s:clamp(70px,7vw,110px);--d:2.4;--i:4;--oy:-30vh"><div class="par"><img src="img/cupcake.webp" alt=""></div></div>
+      <div class="f" style="--x:26%;--y:80%;--s:clamp(44px,4.5vw,70px);--d:2.8;--i:5;--z:7"><div class="par"><img src="img/brig-a.webp" alt=""></div></div>
+      <div class="f" style="--x:66%;--y:84%;--s:clamp(44px,4.5vw,70px);--d:3;--i:6;--z:7;--r:20deg"><div class="par"><img src="img/flor-a.webp" alt=""></div></div>
+      <div class="f hide-sm" style="--x:22%;--y:10%;--s:clamp(34px,3.5vw,54px);--d:2;--i:7"><div class="par"><img src="img/rosa-a.webp" alt=""></div></div>
+      <div class="title">
+        <h2>Cinco doces,<br><em>uma mesa que todo mundo fotografa.</em></h2>
+        <p>Me chame no WhatsApp, conte a data e o tema. Eu monto o orçamento com carinho.</p>
+        <div class="ctas">
+          <a class="btn btn-solid" href="https://wa.me/5511998452626?text=Oi%2C%20Viviane!%20Quero%20reservar%20doces%20com%20a%20Doce%20Sabor." target="_blank" rel="noopener">Chamar a Viviane no WhatsApp</a>
+          <a class="btn btn-line" href="#cardapio">Ver cardápio completo</a>
+        </div>
+      </div>
+    </article>
+
+    <nav class="hud" aria-label="Cenas">
+      <div class="count"><span id="cnum">01</span> <i>/ 06</i></div>
+      <div id="dots" style="display:contents"></div>
+    </nav>
+    <div class="hint">Role para provar</div>
+  </div>
+</section>
+
+<!-- =====================================================
+     DEPOIS DO FILME
+     ===================================================== -->
+<main class="after">
+
+  <section class="sec" id="cardapio">
+    <div class="wrap">
+      <div class="center reveal">
+        <div class="eyebrow">Cardápio completo</div>
+        <h2 class="h2">Toque, escolha, <em>reserve.</em></h2>
+      </div>
+      <div class="menu-list reveal" id="menuList">
+        <div class="cat">
+          <button class="cat-head" type="button"><span class="emoji">🍫</span><span class="titles">Brigadeiros<span class="tag">Vendidos por cento</span></span><span class="chev">+</span></button>
+          <div class="cat-body"><div class="cat-body-inner">
+            <div class="row"><span class="n">Tradicionais</span><span class="p">R$ 95,00</span></div>
+            <div class="row"><span class="n">Misto (2 sabores)</span><span class="p">R$ 100,00</span></div>
+            <div class="row"><span class="n">3/4 sabores</span><span class="p">R$ 110,00</span></div>
+            <div class="row"><span class="n">Gourmet</span><span class="p">R$ 155,00</span></div>
+            <div class="row"><span class="n">Gourmet (2 sabores)</span><span class="p">R$ 165,00</span></div>
+            <div class="note"><b>Tradicionais:</b> brigadeiro (cacau 100%), beijinho, ninho, churros, cajuzinho, bicho de pé, paçoca, limão, café e mais. <b>Gourmet:</b> ninho com uva, ninho com nutella, casadinho e mais.</div>
+          </div></div>
+        </div>
+        <div class="cat">
+          <button class="cat-head" type="button"><span class="emoji">🍬</span><span class="titles">Bombons<span class="tag">Recheados e decorados</span></span><span class="chev">+</span></button>
+          <div class="cat-body"><div class="cat-body-inner">
+            <div class="row"><span class="n">Médio recheado</span><span class="p">R$ 4,50</span></div>
+            <div class="row"><span class="n">Mini bombom decorado</span><span class="p">R$ 5,50</span></div>
+            <div class="row"><span class="n">Médio recheado decorado</span><span class="p">R$ 7,50</span></div>
+          </div></div>
+        </div>
+        <div class="cat">
+          <button class="cat-head" type="button"><span class="emoji">🍯</span><span class="titles">Pão de mel<span class="tag">Simples e decorado</span></span><span class="chev">+</span></button>
+          <div class="cat-body"><div class="cat-body-inner">
+            <div class="row"><span class="n">Mini simples</span><span class="p">R$ 5,00</span></div>
+            <div class="row"><span class="n">Médio simples</span><span class="p">R$ 7,00</span></div>
+            <div class="row"><span class="n">Grande simples</span><span class="p">R$ 8,50</span></div>
+            <div class="row"><span class="n">Mini quadrado decorado</span><span class="p">R$ 7,50</span></div>
+            <div class="row"><span class="n">Mini redondo decorado</span><span class="p">R$ 7,50</span></div>
+            <div class="row"><span class="n">Médio retangular decorado</span><span class="p">R$ 9,00</span></div>
+            <div class="row"><span class="n">Redondo médio decorado</span><span class="p">R$ 12,00</span></div>
+            <div class="row"><span class="n">Grande quadrado decorado</span><span class="p">R$ 13,00</span></div>
+            <div class="row"><span class="n">Redondo com número/3D</span><span class="p">R$ 15,00</span></div>
+          </div></div>
+        </div>
+        <div class="cat">
+          <button class="cat-head" type="button"><span class="emoji">🧁</span><span class="titles">Cupcakes<span class="tag">Todos recheados com doce de leite</span></span><span class="chev">+</span></button>
+          <div class="cat-body"><div class="cat-body-inner">
+            <div class="row"><span class="n">Mini simples (mín. 20)</span><span class="p">R$ 5,00</span></div>
+            <div class="row"><span class="n">Mini decorado (mín. 20)</span><span class="p">R$ 6,50</span></div>
+            <div class="row"><span class="n">Normal simples/chantilly</span><span class="p">R$ 7,00</span></div>
+            <div class="row"><span class="n">Normal decorado (mín. 12)</span><span class="p">R$ 9,50</span></div>
+            <div class="note"><b>Quantidade mínima:</b> mini 20 unidades, normal 12 unidades.</div>
+          </div></div>
+        </div>
+        <div class="cat">
+          <button class="cat-head" type="button"><span class="emoji">🍭</span><span class="titles">Pirulitos<span class="tag">Chocolate e suspiro</span></span><span class="chev">+</span></button>
+          <div class="cat-body"><div class="cat-body-inner">
+            <div class="row"><span class="n">Chocolate simples</span><span class="p">R$ 6,00</span></div>
+            <div class="row"><span class="n">Chocolate decorado</span><span class="p">R$ 9,00</span></div>
+            <div class="row"><span class="n">Suspiro (mín. 18 un.)</span><span class="p">R$ 6,00</span></div>
+          </div></div>
+        </div>
+        <div class="cat">
+          <button class="cat-head" type="button"><span class="emoji">🍎</span><span class="titles">Diversos<span class="tag">Pra completar a mesa</span></span><span class="chev">+</span></button>
+          <div class="cat-body"><div class="cat-body-inner">
+            <div class="row"><span class="n">Biscoito amanteigado P (mín. 15)</span><span class="p">R$ 5,50</span></div>
+            <div class="row"><span class="n">Mini suspiros (pct 15, mín. 12)</span><span class="p">R$ 6,00</span></div>
+            <div class="row"><span class="n">Biscoito amanteigado M (mín. 12)</span><span class="p">R$ 7,00</span></div>
+            <div class="row"><span class="n">Porta retrato</span><span class="p">R$ 10,00</span></div>
+            <div class="row"><span class="n">Chocomaçã</span><span class="p">R$ 14,00</span></div>
+            <div class="row"><span class="n">Cone recheado decorado</span><span class="p">R$ 15,00</span></div>
+            <div class="row"><span class="n">Big barra de chocolate recheada</span><span class="p">R$ 32,00</span></div>
+            <div class="note">Modelados em 3D sob consulta.</div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0" id="personalizados">
+    <div class="wrap center reveal">
+      <div class="eyebrow">Personalizados</div>
+      <h2 class="h2">Temas que já <em>viraram doce.</em></h2>
+      <p class="lead">Personagens, nomes, cores da decoração: cada detalhe modelado à mão para combinar com a sua festa. Deslize e veja.</p>
+    </div>
+    <div class="perso-track reveal" tabindex="0" aria-label="Galeria de doces personalizados">
+      <figure class="perso-card"><img src="img/p-cupcakes.webp" alt="Cupcakes no tema" loading="lazy"><figcaption>Cupcakes no tema</figcaption></figure>
+      <figure class="perso-card"><img src="img/p-pirulitos.webp" alt="Pirulitos com nome" loading="lazy"><figcaption>Pirulitos com nome</figcaption></figure>
+      <figure class="perso-card"><img src="img/p-chabebe.webp" alt="Doces de chá de bebê" loading="lazy"><figcaption>Chá de bebê</figcaption></figure>
+      <figure class="perso-card"><img src="img/p-gamer.webp" alt="Doces de festa gamer" loading="lazy"><figcaption>Festa gamer</figcaption></figure>
+      <figure class="perso-card"><img src="img/p-herois.webp" alt="Doces com heróis favoritos" loading="lazy"><figcaption>Heróis favoritos</figcaption></figure>
+      <figure class="perso-card"><img src="img/p-flores.webp" alt="Docinhos com flores" loading="lazy"><figcaption>Docinhos com flores</figcaption></figure>
+      <figure class="perso-card"><img src="img/p-mesa.webp" alt="Mesa completa decorada" loading="lazy"><figcaption>Mesa completa</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="wrap viv">
+      <div class="viv-portrait reveal"><img src="img/viviane.webp" alt="Viviane Rittono, confeiteira da Doce Sabor" loading="lazy"></div>
+      <div class="reveal">
+        <blockquote>Trabalho com dedicação e amor. Agradeço a você que deposita sua confiança em mim para tornar sua comemoração mais doce.”</blockquote>
+        <div class="who">Viviane Rittono · Doce Sabor</div>
+        <div class="ig">Bastidores e feedbacks reais no Instagram: <a href="https://instagram.com/docesaborvivianerittono" target="_blank" rel="noopener">@docesaborvivianerittono</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <div class="reveal">
+        <div class="eyebrow">Como funciona</div>
+        <h2 class="h2">Do orçamento à <em>mesa posta.</em></h2>
+      </div>
+      <div class="rules">
+        <div class="rule reveal"><span class="ic">🗓️</span><h4>1. Reserve com antecedência</h4><p>Itens personalizados precisam de confirmação com no mínimo 30 dias antes da festa. Datas boas voam.</p></div>
+        <div class="rule reveal"><span class="ic">💳</span><h4>2. Pague do seu jeito</h4><p>Pix, dinheiro ou cartão de débito/crédito (com taxa). Entrega sob consulta de valor.</p></div>
+        <div class="rule reveal"><span class="ic">⏳</span><h4>3. Confirme em até 3 dias</h4><p>Orçamento sem resposta em 3 dias é cancelado e a data volta a ficar disponível. Garanta a sua.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="reveal">
+      <h2 class="h2">Sua festa merece uma mesa que as pessoas <em>fotografam antes de comer.</em></h2>
+      <p>Me chame no WhatsApp, conte a data e o tema. Eu monto o orçamento com carinho.</p>
+      <a class="btn btn-solid" href="https://wa.me/5511998452626?text=Oi%2C%20Viviane!%20Quero%20reservar%20doces%20com%20a%20Doce%20Sabor." target="_blank" rel="noopener">Chamar a Viviane no WhatsApp</a>
+    </div>
+  </section>
+
+  <footer>Doce Sabor. Doces finos e personalizados, feitos à mão por Viviane Rittono.</footer>
+</main>
+
+<script>
+(function(){
+  const stage  = document.getElementById('stage');
+  const film   = stage.parentElement;
+  const scenes = [...stage.querySelectorAll('.scene')];
+  const N      = scenes.length;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1) Quebra a palavra gigante em letras, para cada letra subir com atraso */
+  stage.querySelectorAll('.word .par').forEach(el=>{
+    el.innerHTML = [...el.textContent].map((c,i)=>`<span class="ch" style="--i:${i}">${c}</span>`).join('');
+  });
+
+  /* 2) Granulado colorido (os "ingredientes" pequenos) em cada cena */
+  const colors = ['#F2607F','#F4C26B','#7FD3C2','#B9A0F0','#FFF4EA','#FF9DB2'];
+  scenes.forEach((sc,k)=>{
+    const n = innerWidth < 760 ? 7 : 12;
+    for(let i=0;i<n;i++){
+      const s = document.createElement('div');
+      s.className = 'f' + (i>4 ? ' hide-sm' : '');
+      const depth = (.4 + Math.random()*2.6).toFixed(2);
+      s.style.cssText = `--x:${(4+Math.random()*92).toFixed(1)}%;--y:${(8+Math.random()*82).toFixed(1)}%;--s:${(12+Math.random()*16).toFixed(0)}px;--d:${depth};--i:${i%6};--z:${depth>1.8?5:2};--ox:${(Math.random()*60-30).toFixed(0)}vw`;
+      s.innerHTML = `<div class="par"><div class="sprinkle" style="--c:${colors[(i+k)%colors.length]};--r:${(Math.random()*180).toFixed(0)}deg;--t:${(4+Math.random()*4).toFixed(1)}s;--s:${(12+Math.random()*16).toFixed(0)}px"></div></div>`;
+      sc.appendChild(s);
+    }
+  });
+
+  /* 3) Pontos de navegação do lado direito */
+  const dotsBox = document.getElementById('dots');
+  const dots = scenes.map((sc,i)=>{
+    const b = document.createElement('button');
+    b.className = 'dot'; b.type = 'button';
+    b.setAttribute('aria-label', 'Ir para: ' + sc.dataset.name);
+    b.addEventListener('click', ()=> scrollTo({top: film.offsetTop + (i + .5) * innerHeight, behavior: reduce ? 'auto' : 'smooth'}));
+    dotsBox.appendChild(b); return b;
+  });
+  const cnum = document.getElementById('cnum');
+
+  /* 4) O coração: o scroll decide a cena no ar e o quanto ela andou */
+  let current = -1;
+  function setScene(i){
+    if(i === current) return;
+    current = i;
+    scenes.forEach((sc,k)=>{
+      sc.classList.toggle('on',   k === i);
+      sc.classList.toggle('past', k <  i);
+    });
+    dots.forEach((d,k)=> d.classList.toggle('on', k === i));
+    cnum.textContent = String(i+1).padStart(2,'0');
+    stage.dataset.scene = i;
+  }
+  let lastBg = '';
+  function setBg(bg){
+    if(bg === lastBg) return; lastBg = bg;
+    document.body.style.setProperty('--bg', bg);
+    document.querySelector('meta[name=theme-color]').content = bg;
+  }
+  const after = document.querySelector('.after');
+
+  let mx = 0, my = 0, tmx = 0, tmy = 0;
+  function frame(){
+    const rect  = film.getBoundingClientRect();
+    const total = film.offsetHeight - innerHeight;
+    const prog  = Math.min(Math.max(-rect.top / total, 0), .9999);  /* 0 a 1 no filme todo */
+    const pos   = prog * N;                                          /* 0 a N */
+    const idx   = Math.floor(pos);
+    const p     = reduce ? 0 : (pos - idx - .5);                     /* -0.5 a 0.5 dentro da cena */
+    setScene(idx);
+    /* quando as seções de baixo chegam, o fundo volta ao chocolate */
+    setBg(after.getBoundingClientRect().top < innerHeight * .5 ? '#1D120F' : scenes[idx].dataset.bg);
+    stage.style.setProperty('--p', p.toFixed(4));
+    /* mouse com "mola" para o movimento ficar macio */
+    mx += (tmx - mx) * .06; my += (tmy - my) * .06;
+    stage.style.setProperty('--mx', mx.toFixed(3));
+    stage.style.setProperty('--my', my.toFixed(3));
+    requestAnimationFrame(frame);
+  }
+  if(!reduce && matchMedia('(pointer:fine)').matches){
+    addEventListener('mousemove', e=>{
+      tmx = (e.clientX / innerWidth  - .5) * 2;
+      tmy = (e.clientY / innerHeight - .5) * 2;
+    });
+  }
+  stage.style.setProperty('--mx',0); stage.style.setProperty('--my',0); stage.style.setProperty('--p',0);
+  /* espera um instante para a primeira cena entrar animada */
+  requestAnimationFrame(()=> setTimeout(()=> requestAnimationFrame(frame), 120));
+
+
+  /* 5) Palavra que gira no título */
+  const words = [...document.querySelectorAll('#rot span')]; let w = 0;
+  setInterval(()=>{ words[w].classList.remove('on'); w=(w+1)%words.length; words[w].classList.add('on'); }, 2200);
+
+  /* 6) Seções de baixo aparecem ao rolar */
+  const io = new IntersectionObserver(es=>es.forEach(e=>{
+    if(e.isIntersecting){ e.target.classList.add('vis'); io.unobserve(e.target); }
+  }),{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  /* 7) Cardápio em acordeão (um aberto por vez, todos começam fechados) */
+  document.querySelectorAll('.cat-head').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const cat = btn.parentElement, body = cat.querySelector('.cat-body');
+      const open = cat.classList.contains('open');
+      document.querySelectorAll('.cat').forEach(c=>{ c.classList.remove('open'); c.querySelector('.cat-body').style.maxHeight = null; });
+      if(!open){ cat.classList.add('open'); body.style.maxHeight = body.scrollHeight + 'px'; }
+    });
+  });
+})();
+</script>
+</body>
+</html>
