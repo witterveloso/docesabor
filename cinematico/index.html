@@ -330,9 +330,9 @@ footer{padding:30px 24px;text-align:center;font-size:.78rem;color:var(--cream-so
   .copy .price{margin-top:10px}
   .copy .ctas{margin-top:16px}
   .btn{padding:13px 20px;font-size:.82rem}
-  .scene .copy::before{
-    content:'';position:absolute;inset:-60px -20px -40px;z-index:-1;
-    background:linear-gradient(180deg,transparent,rgba(0,0,0,.45) 55%);
+  .scene:not(.finale)::after{
+    content:'';position:absolute;left:0;right:0;bottom:0;height:42%;z-index:5;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(0,0,0,.32) 60%);
   }
   .hud{top:auto;bottom:auto;top:96px;transform:none;flex-direction:row;align-items:center;right:16px}
   .hud .count{margin:0 6px 0 0}
