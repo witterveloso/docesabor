@@ -68,7 +68,7 @@ img{display:block;max-width:100%}
    O FILME
    .film tem altura de várias telas; .stage fica grudado.
    ========================================================= */
-.film{position:relative;height:calc(var(--scenes,6) * 100svh)}
+.film{position:relative;height:calc((var(--scenes,6) + 1) * 100svh)}
 .stage{
   position:sticky;top:0;height:100svh;overflow:hidden;
   isolation:isolate;
@@ -200,8 +200,10 @@ img{display:block;max-width:100%}
 
 /* palavra que gira no título */
 .rot{display:inline-grid;vertical-align:bottom}
-.rot span{grid-area:1/1;opacity:0;transform:translateY(60%);transition:opacity .45s, transform .45s;white-space:nowrap}
-.rot span.on{opacity:1;transform:none}
+.rot{overflow:hidden;padding:0 .12em .08em 0}
+.rot span{grid-area:1/1;opacity:0;transform:translateY(100%);transition:opacity .3s, transform .5s var(--ease);white-space:nowrap}
+.rot span.on{opacity:1;transform:none;transition-delay:.15s}
+.rot span.out{transform:translateY(-100%);opacity:0}
 
 /* ---------- contador e pontos ---------- */
 .hud{
@@ -213,7 +215,7 @@ img{display:block;max-width:100%}
 .dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--cream);background:transparent;cursor:pointer;transition:all .3s;padding:0}
 .dot.on{background:var(--cream);height:28px;border-radius:999px}
 .hint{
-  position:absolute;z-index:7;left:50%;bottom:18px;transform:translateX(-50%);
+  position:absolute;z-index:7;right:clamp(16px,3vw,40px);bottom:22px;
   font-size:.62rem;letter-spacing:.34em;text-transform:uppercase;color:var(--cream-soft);
   display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .5s;
 }
@@ -370,7 +372,7 @@ footer{padding:30px 24px;text-align:center;font-size:.78rem;color:var(--cream-so
     <article class="scene" data-bg="#7A2A22" data-name="Brigadeiros">
       <div class="word" aria-hidden="true"><span class="par">CACAU</span></div>
       <div class="hero-item"><div class="par"><div class="plate" style="--img:url(img/prato-brigadeiro.webp)" role="img" aria-label="Prato com brigadeiros de chocolate em forminhas amarelas e azuis"></div></div></div>
-      <div class="f" style="--x:14%;--y:24%;--s:clamp(54px,7vw,96px);--d:1.4;--i:0;--ox:-30vw;--r:-12deg"><div class="par"><img src="img/brig-a.webp" alt=""></div></div>
+      <div class="f" style="--x:12%;--y:17%;--s:clamp(54px,7vw,96px);--d:1.4;--i:0;--ox:-30vw;--r:-12deg"><div class="par"><img src="img/brig-a.webp" alt=""></div></div>
       <div class="f" style="--x:80%;--y:20%;--s:clamp(46px,5vw,74px);--d:2;--i:1;--ox:30vw;--r:20deg;--t:7s"><div class="par"><img src="img/brig-b.webp" alt=""></div></div>
       <div class="f" style="--x:83%;--y:68%;--s:clamp(60px,8vw,112px);--d:2.4;--i:2;--ox:30vw;--z:5;--t:5s"><div class="par"><img src="img/brig-a.webp" alt=""></div></div>
       <div class="f hide-sm" style="--x:36%;--y:30%;--s:clamp(30px,3vw,44px);--d:.6;--i:3;--blur:1.5px;--r:40deg;--z:2"><div class="par"><img src="img/brig-b.webp" alt=""></div></div>
@@ -643,7 +645,7 @@ footer{padding:30px 24px;text-align:center;font-size:.78rem;color:var(--cream-so
     const b = document.createElement('button');
     b.className = 'dot'; b.type = 'button';
     b.setAttribute('aria-label', 'Ir para: ' + sc.dataset.name);
-    b.addEventListener('click', ()=> scrollTo({top: film.offsetTop + (i + .5) * innerHeight, behavior: reduce ? 'auto' : 'smooth'}));
+    b.addEventListener('click', ()=> scrollTo({top: film.offsetTop + (i + .5) / N * (film.offsetHeight - innerHeight), behavior: reduce ? 'auto' : 'smooth'}));
     dotsBox.appendChild(b); return b;
   });
   const cnum = document.getElementById('cnum');
@@ -700,7 +702,11 @@ footer{padding:30px 24px;text-align:center;font-size:.78rem;color:var(--cream-so
 
   /* 5) Palavra que gira no título */
   const words = [...document.querySelectorAll('#rot span')]; let w = 0;
-  setInterval(()=>{ words[w].classList.remove('on'); w=(w+1)%words.length; words[w].classList.add('on'); }, 2200);
+  setInterval(()=>{
+    const old = words[w]; old.classList.remove('on'); old.classList.add('out');
+    setTimeout(()=> old.classList.remove('out'), 600);
+    w = (w+1) % words.length; words[w].classList.add('on');
+  }, 2400);
 
   /* 6) Seções de baixo aparecem ao rolar */
   const io = new IntersectionObserver(es=>es.forEach(e=>{
